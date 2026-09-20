@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 
+import memoryRoutes from "./routes/memory.routes.js";
+
 const app = express();
 
 app.use(cors());
@@ -12,6 +14,8 @@ app.get("/api/health", (req, res) => {
         message: "Caygnus Memory API is running"
     });
 });
+
+app.use("/api", memoryRoutes);
 
 app.use((req, res) => {
     res.status(404).json({
