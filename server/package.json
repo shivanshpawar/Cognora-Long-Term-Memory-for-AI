@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "benchmark": "node ../benchmark/run.js"
+    "benchmark": "node benchmark/run.js"
   },
   "keywords": [],
   "author": "",

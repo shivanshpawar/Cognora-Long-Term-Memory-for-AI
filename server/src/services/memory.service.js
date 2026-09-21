@@ -131,19 +131,21 @@ export const correctMemory = async ({
 export const markMemoryUncertain = async ({
     memoryId,
     sourceMessageId,
-    reason,
-    subject,
-    predicate,
-    value,
-    normalizedText,
-    topic,
-    keywords = []
+    uncertaintyReason
 }) => {
     const currentMemory = await Memory.findById(memoryId);
 
     if (!currentMemory) {
         const error = new Error("Memory not found");
         error.statusCode = 404;
+        throw error;
+    }
+
+    if (currentMemory.lifecycle !== "active") {
+        const error = new Error(
+            "Only active memories can be marked uncertain"
+        );
+        error.statusCode = 400;
         throw error;
     }
 
@@ -156,15 +158,15 @@ export const markMemoryUncertain = async ({
     }
 
     const uncertainMemory = await Memory.create({
-        subject,
-        predicate,
-        value,
-        normalizedText,
-        topic,
-        keywords,
-        sourceMessageId,
+        subject: currentMemory.subject,
+        predicate: currentMemory.predicate,
+        value: currentMemory.value,
+        normalizedText: currentMemory.normalizedText,
+        topic: currentMemory.topic,
+        keywords: currentMemory.keywords,
         lifecycle: "uncertain",
-        uncertaintyReason: reason
+        sourceMessageId,
+        uncertaintyReason
     });
 
     return {
@@ -201,43 +203,43 @@ export const deleteMemory = async ({
 };
 
 export const getMemoryHistory = async (memoryId) => {
-  const memory = await Memory.findById(memoryId);
+    const memory = await Memory.findById(memoryId);
 
-  if (!memory) {
-    const error = new Error("Memory not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const history = [];
-
-  let rootMemory = memory;
-
-  while (rootMemory.supersedesMemoryId) {
-    const previousMemory = await Memory.findById(
-      rootMemory.supersedesMemoryId
-    );
-
-    if (!previousMemory) {
-      break;
+    if (!memory) {
+        const error = new Error("Memory not found");
+        error.statusCode = 404;
+        throw error;
     }
 
-    rootMemory = previousMemory;
-  }
+    const history = [];
 
-  let currentMemory = rootMemory;
+    let rootMemory = memory;
 
-  while (currentMemory) {
-    history.push(currentMemory);
+    while (rootMemory.supersedesMemoryId) {
+        const previousMemory = await Memory.findById(
+            rootMemory.supersedesMemoryId
+        );
 
-    if (!currentMemory.supersededByMemoryId) {
-      break;
+        if (!previousMemory) {
+            break;
+        }
+
+        rootMemory = previousMemory;
     }
 
-    currentMemory = await Memory.findById(
-      currentMemory.supersededByMemoryId
-    );
-  }
+    let currentMemory = rootMemory;
 
-  return history;
+    while (currentMemory) {
+        history.push(currentMemory);
+
+        if (!currentMemory.supersededByMemoryId) {
+            break;
+        }
+
+        currentMemory = await Memory.findById(
+            currentMemory.supersededByMemoryId
+        );
+    }
+
+    return history;
 };
