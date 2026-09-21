@@ -127,3 +127,48 @@ export const correctMemory = async ({
         replacementMemory
     };
 };
+
+export const markMemoryUncertain = async ({
+  memoryId,
+  sourceMessageId,
+  reason,
+  subject,
+  predicate,
+  value,
+  normalizedText,
+  topic,
+  keywords = []
+}) => {
+  const currentMemory = await Memory.findById(memoryId);
+
+  if (!currentMemory) {
+    const error = new Error("Memory not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const sourceMessage = await SourceMessage.findById(sourceMessageId);
+
+  if (!sourceMessage) {
+    const error = new Error("Source message not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const uncertainMemory = await Memory.create({
+    subject,
+    predicate,
+    value,
+    normalizedText,
+    topic,
+    keywords,
+    sourceMessageId,
+    lifecycle: "uncertain",
+    uncertaintyReason: reason
+  });
+
+  return {
+    currentMemory,
+    uncertainMemory
+  };
+};

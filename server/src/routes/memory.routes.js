@@ -5,7 +5,8 @@ import {
     createMemory,
     listMemories,
     getMemoryById,
-    correctMemory
+    correctMemory,
+    markMemoryUncertain
 } from "../services/memory.service.js";
 
 const router = express.Router();
@@ -186,3 +187,59 @@ router.get("/memories/:id", async (req, res) => {
 });
 
 export default router;
+
+router.post("/memories/:id/mark-uncertain", async (req, res) => {
+  try {
+    const {
+      sourceMessageId,
+      reason,
+      subject,
+      predicate,
+      value,
+      normalizedText,
+      topic,
+      keywords
+    } = req.body;
+
+    if (
+      !sourceMessageId ||
+      !reason ||
+      !subject ||
+      !predicate ||
+      !value ||
+      !normalizedText ||
+      !topic
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "sourceMessageId, reason, subject, predicate, value, normalizedText and topic are required"
+      });
+    }
+
+    const result = await markMemoryUncertain({
+      memoryId: req.params.id,
+      sourceMessageId,
+      reason,
+      subject,
+      predicate,
+      value,
+      normalizedText,
+      topic,
+      keywords
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message:
+        error.message || "Failed to mark memory as uncertain"
+    });
+  }
+});
