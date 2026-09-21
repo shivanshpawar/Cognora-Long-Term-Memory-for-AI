@@ -6,7 +6,9 @@ import {
     listMemories,
     getMemoryById,
     correctMemory,
-    markMemoryUncertain
+    markMemoryUncertain,
+    deleteMemory,
+    getMemoryHistory
 } from "../services/memory.service.js";
 
 const router = express.Router();
@@ -189,57 +191,97 @@ router.get("/memories/:id", async (req, res) => {
 export default router;
 
 router.post("/memories/:id/mark-uncertain", async (req, res) => {
-  try {
-    const {
-      sourceMessageId,
-      reason,
-      subject,
-      predicate,
-      value,
-      normalizedText,
-      topic,
-      keywords
-    } = req.body;
+    try {
+        const {
+            sourceMessageId,
+            reason,
+            subject,
+            predicate,
+            value,
+            normalizedText,
+            topic,
+            keywords
+        } = req.body;
 
-    if (
-      !sourceMessageId ||
-      !reason ||
-      !subject ||
-      !predicate ||
-      !value ||
-      !normalizedText ||
-      !topic
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "sourceMessageId, reason, subject, predicate, value, normalizedText and topic are required"
-      });
+        if (
+            !sourceMessageId ||
+            !reason ||
+            !subject ||
+            !predicate ||
+            !value ||
+            !normalizedText ||
+            !topic
+        ) {
+            return res.status(400).json({
+                success: false,
+                message:
+                    "sourceMessageId, reason, subject, predicate, value, normalizedText and topic are required"
+            });
+        }
+
+        const result = await markMemoryUncertain({
+            memoryId: req.params.id,
+            sourceMessageId,
+            reason,
+            subject,
+            predicate,
+            value,
+            normalizedText,
+            topic,
+            keywords
+        });
+
+        return res.status(201).json({
+            success: true,
+            data: result
+        });
+    } catch (error) {
+        console.error(error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message:
+                error.message || "Failed to mark memory as uncertain"
+        });
     }
+});
 
-    const result = await markMemoryUncertain({
-      memoryId: req.params.id,
-      sourceMessageId,
-      reason,
-      subject,
-      predicate,
-      value,
-      normalizedText,
-      topic,
-      keywords
-    });
+router.delete("/memories/:id", async (req, res) => {
+    try {
+        const memory = await deleteMemory({
+            memoryId: req.params.id,
+            reason: req.body?.reason
+        });
 
-    return res.status(201).json({
+        return res.status(200).json({
+            success: true,
+            data: memory
+        });
+    } catch (error) {
+        console.error(error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Failed to delete memory"
+        });
+    }
+});
+
+router.get("/memories/:id/history", async (req, res) => {
+  try {
+    const history = await getMemoryHistory(req.params.id);
+
+    return res.status(200).json({
       success: true,
-      data: result
+      count: history.length,
+      data: history
     });
   } catch (error) {
     console.error(error);
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message:
-        error.message || "Failed to mark memory as uncertain"
+      message: error.message || "Failed to retrieve memory history"
     });
   }
 });

@@ -129,46 +129,115 @@ export const correctMemory = async ({
 };
 
 export const markMemoryUncertain = async ({
-  memoryId,
-  sourceMessageId,
-  reason,
-  subject,
-  predicate,
-  value,
-  normalizedText,
-  topic,
-  keywords = []
-}) => {
-  const currentMemory = await Memory.findById(memoryId);
-
-  if (!currentMemory) {
-    const error = new Error("Memory not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const sourceMessage = await SourceMessage.findById(sourceMessageId);
-
-  if (!sourceMessage) {
-    const error = new Error("Source message not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const uncertainMemory = await Memory.create({
+    memoryId,
+    sourceMessageId,
+    reason,
     subject,
     predicate,
     value,
     normalizedText,
     topic,
-    keywords,
-    sourceMessageId,
-    lifecycle: "uncertain",
-    uncertaintyReason: reason
-  });
+    keywords = []
+}) => {
+    const currentMemory = await Memory.findById(memoryId);
 
-  return {
-    currentMemory,
-    uncertainMemory
-  };
+    if (!currentMemory) {
+        const error = new Error("Memory not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    const sourceMessage = await SourceMessage.findById(sourceMessageId);
+
+    if (!sourceMessage) {
+        const error = new Error("Source message not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    const uncertainMemory = await Memory.create({
+        subject,
+        predicate,
+        value,
+        normalizedText,
+        topic,
+        keywords,
+        sourceMessageId,
+        lifecycle: "uncertain",
+        uncertaintyReason: reason
+    });
+
+    return {
+        currentMemory,
+        uncertainMemory
+    };
+};
+
+export const deleteMemory = async ({
+    memoryId,
+    reason = "Deleted by user"
+}) => {
+    const memory = await Memory.findById(memoryId);
+
+    if (!memory) {
+        const error = new Error("Memory not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    if (memory.lifecycle === "deleted") {
+        const error = new Error("Memory is already deleted");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    memory.lifecycle = "deleted";
+    memory.deletedAt = new Date();
+    memory.deletionReason = reason;
+
+    await memory.save();
+
+    return memory;
+};
+
+export const getMemoryHistory = async (memoryId) => {
+  const memory = await Memory.findById(memoryId);
+
+  if (!memory) {
+    const error = new Error("Memory not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const history = [];
+
+  let rootMemory = memory;
+
+  while (rootMemory.supersedesMemoryId) {
+    const previousMemory = await Memory.findById(
+      rootMemory.supersedesMemoryId
+    );
+
+    if (!previousMemory) {
+      break;
+    }
+
+    rootMemory = previousMemory;
+  }
+
+  let currentMemory = rootMemory;
+
+  while (currentMemory) {
+    history.push(currentMemory);
+
+    if (!currentMemory.supersededByMemoryId) {
+      break;
+    }
+
+    currentMemory = await Memory.findById(
+      currentMemory.supersededByMemoryId
+    );
+  }
+
+  return history;
 };
