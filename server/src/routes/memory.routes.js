@@ -203,19 +203,11 @@ router.post("/memories/:id/mark-uncertain", async (req, res) => {
             keywords
         } = req.body;
 
-        if (
-            !sourceMessageId ||
-            !reason ||
-            !subject ||
-            !predicate ||
-            !value ||
-            !normalizedText ||
-            !topic
-        ) {
+        if (!sourceMessageId || !reason) {
             return res.status(400).json({
                 success: false,
                 message:
-                    "sourceMessageId, reason, subject, predicate, value, normalizedText and topic are required"
+                    "sourceMessageId and reason are required"
             });
         }
 

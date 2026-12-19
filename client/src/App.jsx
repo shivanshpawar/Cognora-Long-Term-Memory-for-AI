@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
 
 import MemoryCard from "./components/memory/MemoryCard";
 import MemoryInspector from "./components/memory/MemoryInspector";
-
-const api = axios.create({
-  baseURL: "http://localhost:5000/api",
-});
+import api from "./services/api";
 
 const navItems = [
   {
@@ -52,6 +48,17 @@ const App = () => {
   const [retrieving, setRetrieving] = useState(false);
 
   const [error, setError] = useState("");
+  const [memoryForm, setMemoryForm] = useState({
+    conversationId: "frontend-session",
+    role: "user",
+    sourceText: "",
+    subject: "user",
+    predicate: "lives_in",
+    value: "",
+    normalizedText: "",
+    topic: "location",
+    keywords: "",
+  });
 
   /*
    * --------------------------------------------------
@@ -192,6 +199,178 @@ const App = () => {
         "Unable to delete this memory."
       );
     }
+  };
+
+  const createMemoryFromForm = async (event) => {
+    event.preventDefault();
+
+    const trimmedSource = memoryForm.sourceText.trim();
+    const trimmedValue = memoryForm.value.trim();
+    const trimmedNormalizedText = memoryForm.normalizedText.trim();
+
+    if (!trimmedSource || !trimmedValue || !trimmedNormalizedText) {
+      setError("Source text, value, and normalized memory text are required.");
+      return;
+    }
+
+    try {
+      setError("");
+
+      const sourceResponse = await api.post("/source-messages", {
+        conversationId: memoryForm.conversationId.trim() || "frontend-session",
+        role: memoryForm.role.trim() || "user",
+        text: trimmedSource,
+      });
+
+      const sourceMessageId = sourceResponse.data?.data?._id;
+
+      if (!sourceMessageId) {
+        throw new Error("The source message could not be created.");
+      }
+
+      const response = await api.post("/memories", {
+        subject: memoryForm.subject.trim() || "user",
+        predicate: memoryForm.predicate.trim() || "lives_in",
+        value: trimmedValue,
+        normalizedText: trimmedNormalizedText,
+        topic: memoryForm.topic.trim() || "location",
+        keywords: memoryForm.keywords
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        sourceMessageId,
+      });
+
+      const createdMemory = response.data?.data;
+      if (createdMemory) {
+        setSelectedMemory(createdMemory);
+        setHistory([]);
+      }
+
+      setMemoryForm((current) => ({
+        ...current,
+        sourceText: "",
+        value: "",
+        normalizedText: "",
+        keywords: "",
+      }));
+
+      await loadMemories();
+      setActiveView("overview");
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to create this memory."
+      );
+    }
+  };
+
+  const correctSelectedMemory = async ({
+    conversationId,
+    role,
+    sourceText,
+    subject,
+    predicate,
+    value,
+    normalizedText,
+    topic,
+    keywords,
+  }) => {
+    if (!selectedMemory?._id || !sourceText?.trim()) {
+      throw new Error("A source note and new fact are required to correct a memory.");
+    }
+
+    const sourceResponse = await api.post("/source-messages", {
+      conversationId: conversationId?.trim() || "frontend-session",
+      role: role?.trim() || "user",
+      text: sourceText.trim(),
+    });
+
+    const sourceMessageId = sourceResponse.data?.data?._id;
+
+    if (!sourceMessageId) {
+      throw new Error("The correction source message could not be created.");
+    }
+
+    const response = await api.post(`/memories/${selectedMemory._id}/correct`, {
+      sourceMessageId,
+      subject: subject?.trim() || selectedMemory.subject || "user",
+      predicate: predicate?.trim() || selectedMemory.predicate || "lives_in",
+      value: value?.trim() || selectedMemory.value,
+      normalizedText: normalizedText?.trim() || selectedMemory.normalizedText,
+      topic: topic?.trim() || selectedMemory.topic || "location",
+      keywords: Array.isArray(keywords)
+        ? keywords
+        : keywords
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+    });
+
+    const corrected = response.data?.data;
+
+    if (corrected?.replacementMemory) {
+      await inspectMemory(corrected.replacementMemory);
+    }
+
+    await loadMemories();
+    return corrected;
+  };
+
+  const markSelectedMemoryUncertain = async ({
+    conversationId,
+    role,
+    sourceText,
+    reason,
+    subject,
+    predicate,
+    value,
+    normalizedText,
+    topic,
+    keywords,
+  }) => {
+    if (!selectedMemory?._id || !sourceText?.trim() || !reason?.trim()) {
+      throw new Error("A source note and uncertainty reason are required.");
+    }
+
+    const sourceResponse = await api.post("/source-messages", {
+      conversationId: conversationId?.trim() || "frontend-session",
+      role: role?.trim() || "user",
+      text: sourceText.trim(),
+    });
+
+    const sourceMessageId = sourceResponse.data?.data?._id;
+
+    if (!sourceMessageId) {
+      throw new Error("The uncertainty source message could not be created.");
+    }
+
+    const response = await api.post(`/memories/${selectedMemory._id}/mark-uncertain`, {
+      sourceMessageId,
+      reason: reason.trim(),
+      subject: subject?.trim() || selectedMemory.subject || "user",
+      predicate: predicate?.trim() || selectedMemory.predicate || "lives_in",
+      value: value?.trim() || selectedMemory.value,
+      normalizedText: normalizedText?.trim() || selectedMemory.normalizedText,
+      topic: topic?.trim() || selectedMemory.topic || "location",
+      keywords: Array.isArray(keywords)
+        ? keywords
+        : keywords
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+    });
+
+    const uncertain = response.data?.data;
+    if (uncertain?.uncertainMemory) {
+      await inspectMemory(uncertain.uncertainMemory);
+    }
+
+    await loadMemories();
+    return uncertain;
   };
 
   /*
@@ -461,6 +640,132 @@ const App = () => {
                   )}
                 </div>
               </div>
+
+              <form onSubmit={createMemoryFromForm} className="mt-10 rounded-[28px] border border-white/10 bg-white/2.5 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-white/25">
+                    Create memory
+                  </p>
+                  <button
+                    type="submit"
+                    className="rounded-full border border-white bg-white px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-black"
+                  >
+                    Save
+                  </button>
+                </div>
+
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  <input
+                    value={memoryForm.conversationId}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        conversationId: event.target.value,
+                      }))
+                    }
+                    placeholder="conversationId"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.role}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        role: event.target.value,
+                      }))
+                    }
+                    placeholder="role"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.subject}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        subject: event.target.value,
+                      }))
+                    }
+                    placeholder="subject"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.predicate}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        predicate: event.target.value,
+                      }))
+                    }
+                    placeholder="predicate"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.topic}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        topic: event.target.value,
+                      }))
+                    }
+                    placeholder="topic"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.value}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        value: event.target.value,
+                      }))
+                    }
+                    placeholder="value"
+                    className="rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <input
+                    value={memoryForm.keywords}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        keywords: event.target.value,
+                      }))
+                    }
+                    placeholder="keywords (comma separated)"
+                    className="md:col-span-2 rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <textarea
+                    value={memoryForm.sourceText}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        sourceText: event.target.value,
+                      }))
+                    }
+                    placeholder="source message text"
+                    rows={3}
+                    className="md:col-span-2 rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+
+                  <textarea
+                    value={memoryForm.normalizedText}
+                    onChange={(event) =>
+                      setMemoryForm((current) => ({
+                        ...current,
+                        normalizedText: event.target.value,
+                      }))
+                    }
+                    placeholder="normalized memory text"
+                    rows={3}
+                    className="md:col-span-2 rounded-2xl border border-white/10 bg-[#050505] px-3 py-3 text-sm text-white outline-none placeholder:text-white/20"
+                  />
+                </div>
+              </form>
 
               {/* Error */}
 
@@ -899,6 +1204,8 @@ const App = () => {
           memory={selectedMemory}
           history={history}
           onDelete={deleteMemory}
+          onCorrect={correctSelectedMemory}
+          onMarkUncertain={markSelectedMemoryUncertain}
         />
       </main>
     </div>

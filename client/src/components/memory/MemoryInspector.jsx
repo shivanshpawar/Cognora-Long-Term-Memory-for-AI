@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import LifecycleBadge from "./LifecycleBadge";
 import MemoryHistory from "./MemoryHistory";
 import DataRow from "../ui/DataRow";
@@ -6,8 +8,36 @@ import InspectorSection from "../ui/InspectorSection";
 function MemoryInspector({
   memory,
   history,
-  onDelete
+  onDelete,
+  onCorrect,
+  onMarkUncertain,
 }) {
+  const [form, setForm] = useState({
+    conversationId: "frontend-session",
+    role: "user",
+    sourceText: "",
+    reason: "",
+    subject: memory?.subject || "user",
+    predicate: memory?.predicate || "lives_in",
+    value: memory?.value || "",
+    normalizedText: memory?.normalizedText || "",
+    topic: memory?.topic || "location",
+    keywords: "",
+  });
+
+  useEffect(() => {
+    if (memory) {
+      setForm((current) => ({
+        ...current,
+        subject: memory.subject || "user",
+        predicate: memory.predicate || "lives_in",
+        value: memory.value || "",
+        normalizedText: memory.normalizedText || "",
+        topic: memory.topic || "location",
+      }));
+    }
+  }, [memory]);
+
   if (!memory) {
     return (
       <aside className="hidden w-82.5 shrink-0 xl:block">
@@ -255,7 +285,89 @@ function MemoryInspector({
 
         {/* Action */}
         {memory.lifecycle === "active" && (
-          <div className="border-t border-white/10 p-6">
+          <div className="border-t border-white/10 p-6 space-y-5">
+            <div className="rounded-xl border border-white/10 bg-white/2.5 p-4">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-neutral-700">
+                Correct memory
+              </p>
+
+              <div className="mt-3 space-y-2">
+                <input
+                  value={form.conversationId}
+                  onChange={(event) => setForm((current) => ({ ...current, conversationId: event.target.value }))}
+                  placeholder="conversationId"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.role}
+                  onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}
+                  placeholder="role"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.subject}
+                  onChange={(event) => setForm((current) => ({ ...current, subject: event.target.value }))}
+                  placeholder="subject"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.predicate}
+                  onChange={(event) => setForm((current) => ({ ...current, predicate: event.target.value }))}
+                  placeholder="predicate"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.value}
+                  onChange={(event) => setForm((current) => ({ ...current, value: event.target.value }))}
+                  placeholder="new value"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.topic}
+                  onChange={(event) => setForm((current) => ({ ...current, topic: event.target.value }))}
+                  placeholder="topic"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <textarea
+                  value={form.sourceText}
+                  onChange={(event) => setForm((current) => ({ ...current, sourceText: event.target.value }))}
+                  placeholder="source message for the correction"
+                  rows={2}
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <textarea
+                  value={form.normalizedText}
+                  onChange={(event) => setForm((current) => ({ ...current, normalizedText: event.target.value }))}
+                  placeholder="normalized corrected fact"
+                  rows={2}
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+                <input
+                  value={form.keywords}
+                  onChange={(event) => setForm((current) => ({ ...current, keywords: event.target.value }))}
+                  placeholder="keywords (comma separated)"
+                  className="w-full rounded-lg border border-white/10 bg-[#050505] px-3 py-2 text-xs text-white outline-none placeholder:text-white/20"
+                />
+              </div>
+
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onCorrect(form)}
+                  className="flex-1 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-emerald-300"
+                >
+                  Correct
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMarkUncertain({ ...form, reason: form.reason || 'Possible contradiction requiring review' })}
+                  className="flex-1 rounded-lg border border-violet-400/20 bg-violet-400/10 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-violet-300"
+                >
+                  Uncertain
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={onDelete}

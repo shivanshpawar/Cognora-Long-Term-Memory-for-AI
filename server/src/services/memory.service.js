@@ -131,7 +131,13 @@ export const correctMemory = async ({
 export const markMemoryUncertain = async ({
     memoryId,
     sourceMessageId,
-    uncertaintyReason
+    reason,
+    subject,
+    predicate,
+    value,
+    normalizedText,
+    topic,
+    keywords = []
 }) => {
     const currentMemory = await Memory.findById(memoryId);
 
@@ -158,15 +164,15 @@ export const markMemoryUncertain = async ({
     }
 
     const uncertainMemory = await Memory.create({
-        subject: currentMemory.subject,
-        predicate: currentMemory.predicate,
-        value: currentMemory.value,
-        normalizedText: currentMemory.normalizedText,
-        topic: currentMemory.topic,
-        keywords: currentMemory.keywords,
+        subject: subject || currentMemory.subject,
+        predicate: predicate || currentMemory.predicate,
+        value: value || currentMemory.value,
+        normalizedText: normalizedText || currentMemory.normalizedText,
+        topic: topic || currentMemory.topic,
+        keywords: keywords.length ? keywords : currentMemory.keywords,
         lifecycle: "uncertain",
         sourceMessageId,
-        uncertaintyReason
+        uncertaintyReason: reason
     });
 
     return {
