@@ -435,10 +435,7 @@ const App = () => {
 
   const benchmarkSummary = {
     dataset: 45,
-    queries: 28,
-    passed: 28,
-    failed: 0,
-    status: "PASS",
+    queries: 29,
   };
 
   return (
@@ -451,7 +448,7 @@ const App = () => {
         <div className="mx-auto flex h-full max-w-[1800px] items-center justify-between px-6 lg:px-8">
           <div className="flex items-center gap-5">
             <div className="text-[13px] font-medium tracking-[0.28em] text-white">
-              CAYGNUS
+              COGNORA
             </div>
 
             <div className="hidden h-4 w-px bg-white/10 sm:block" />
@@ -1105,27 +1102,23 @@ const App = () => {
                 </h1>
 
                 <p className="mt-8 max-w-xl text-sm leading-6 text-white/40">
-                  Evaluate deterministic retrieval behavior against
-                  the benchmark dataset and inspect the resulting
-                  measurements.
+                  Run the server benchmark to check retrieval against
+                  fixed cases. This page shows fixture size and the command.
                 </p>
               </div>
 
               <div className="mt-12 grid gap-3 md:grid-cols-3">
                 <BenchmarkMetric
-                  label="Dataset"
+                  label="Fixture memories"
                   value={String(benchmarkSummary.dataset)}
                 />
 
                 <BenchmarkMetric
-                  label="Queries"
+                  label="Fixture queries"
                   value={String(benchmarkSummary.queries)}
                 />
 
-                <BenchmarkMetric
-                  label="Score"
-                  value={`${benchmarkSummary.passed}/${benchmarkSummary.queries}`}
-                />
+                <BenchmarkMetric label="Run status" value="CLI only" />
               </div>
 
               <div className="mt-4 rounded-[28px] border border-white/10 bg-white/2.5 p-7">
@@ -1136,61 +1129,35 @@ const App = () => {
                     </p>
 
                     <p className="mt-3 text-lg font-light text-white/75">
-                      Benchmark runner
+                      Run the benchmark from the server
                     </p>
 
                     <p className="mt-2 text-xs leading-5 text-white/30">
-                      Synthetic dataset with explicit correction chains,
-                      ambiguous cases, and deterministic retrieval checks.
+                      This page shows fixture size only. It does not run the
+                      benchmark or display a saved result.
                     </p>
                   </div>
 
-                  <span className="flex items-center gap-2 self-start rounded-full border border-emerald-400/20 bg-emerald-400/6 px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    {benchmarkSummary.status}
+                  <span className="flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/[0.035] px-3 py-1.5 text-[10px] uppercase tracking-[0.16em] text-white/50">
+                    <span className="h-1.5 w-1.5 rounded-full bg-white/35" />
+                    CLI only
                   </span>
                 </div>
               </div>
 
               <div className="mt-4 rounded-[28px] border border-white/10 bg-white/2.5 p-6">
-                <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-white/25">
-                    Result
-                  </p>
-
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-emerald-300">
-                    {benchmarkSummary.failed === 0 ? "PASS" : "FAIL"}
-                  </span>
-                </div>
-
-                <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/20">
-                      Passed
-                    </p>
-                    <p className="mt-2 text-2xl font-light text-white">
-                      {benchmarkSummary.passed}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/20">
-                      Failed
-                    </p>
-                    <p className="mt-2 text-2xl font-light text-white">
-                      {benchmarkSummary.failed}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/20">
-                      Coverage
-                    </p>
-                    <p className="mt-2 text-2xl font-light text-white">
-                      100%
-                    </p>
-                  </div>
-                </div>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-white/25">
+                  Run from a terminal
+                </p>
+                <pre className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-black/30 p-4 font-mono text-xs text-white/70">
+                  cd server && npm run benchmark
+                </pre>
+                <p className="mt-4 max-w-2xl text-xs leading-5 text-white/35">
+                  The runner clears the Memory and SourceMessage collections
+                  in the database configured by MONGODB_URI. Use a disposable
+                  database. The per-query results and pass count appear in the
+                  terminal.
+                </p>
               </div>
             </section>
           )}

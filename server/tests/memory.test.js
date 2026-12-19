@@ -248,6 +248,12 @@ describe("Trustworthy Long-Term Memory", () => {
         expect(
             response.body.data.uncertainMemory.lifecycle
         ).toBe("uncertain");
+        expect(
+            response.body.data.uncertainMemory.value
+        ).toBe("Pune");
+        expect(
+            response.body.data.uncertainMemory.uncertaintyReason
+        ).toBe("Possible future move, not a confirmed change.");
 
         const retrievalResponse = await request(app)
             .post("/api/retrieve")

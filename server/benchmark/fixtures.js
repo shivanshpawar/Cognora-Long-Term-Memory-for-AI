@@ -10,14 +10,6 @@ export const benchmarkMemories = [
     },
     {
         subject: "user",
-        predicate: "favorite_editor",
-        value: "VS Code",
-        normalizedText: "user's favorite editor is VS Code",
-        topic: "development",
-        keywords: ["user", "favorite", "editor", "vs", "code"]
-    },
-    {
-        subject: "user",
         predicate: "favorite_language",
         value: "JavaScript",
         normalizedText: "user's favorite programming language is JavaScript",
@@ -90,27 +82,11 @@ export const benchmarkMemories = [
     },
     {
         subject: "user",
-        predicate: "favorite_food",
-        value: "Pizza",
-        normalizedText: "user's favorite food is pizza",
-        topic: "preferences",
-        keywords: ["user", "favorite", "food", "pizza"]
-    },
-    {
-        subject: "user",
         predicate: "favorite_drink",
         value: "Coffee",
         normalizedText: "user's favorite drink is coffee",
         topic: "preferences",
         keywords: ["user", "favorite", "drink", "coffee"]
-    },
-    {
-        subject: "user",
-        predicate: "preferred_browser",
-        value: "Firefox",
-        normalizedText: "user prefers Firefox",
-        topic: "software",
-        keywords: ["user", "prefers", "browser", "firefox"]
     },
     {
         subject: "user",
@@ -186,14 +162,6 @@ export const benchmarkMemories = [
     },
     {
         subject: "user",
-        predicate: "favorite_sport",
-        value: "Tennis",
-        normalizedText: "user's favorite sport is tennis",
-        topic: "sports",
-        keywords: ["user", "favorite", "sport", "tennis"]
-    },
-    {
-        subject: "user",
         predicate: "visits",
         value: "Libraries",
         normalizedText: "user visits libraries",
@@ -247,6 +215,38 @@ export const benchmarkMemories = [
         normalizedText: "user prefers email notifications",
         topic: "notifications",
         keywords: ["user", "prefers", "email", "notifications"]
+    },
+    {
+        subject: "user",
+        predicate: "has_pet",
+        value: "Milo",
+        normalizedText: "user has a dog named Milo",
+        topic: "personal",
+        keywords: ["user", "pet", "dog", "milo"]
+    },
+    {
+        subject: "user",
+        predicate: "reads",
+        value: "Mystery novels",
+        normalizedText: "user reads mystery novels",
+        topic: "reading",
+        keywords: ["user", "reads", "mystery", "novels", "books"]
+    },
+    {
+        subject: "user",
+        predicate: "prefers_units",
+        value: "Metric",
+        normalizedText: "user prefers metric units",
+        topic: "settings",
+        keywords: ["user", "prefers", "units", "metric", "measurement"]
+    },
+    {
+        subject: "user",
+        predicate: "has_hobby",
+        value: "Chess",
+        normalizedText: "user enjoys playing chess",
+        topic: "interests",
+        keywords: ["user", "hobby", "chess", "strategy"]
     }
 ];
 
@@ -483,5 +483,14 @@ export const retrievalQueries = [
     {
         query: "dark mode",
         include: ["Dark mode"]
+    },
+    {
+        query: "libraries",
+        include: [],
+        exclude: ["Libraries"]
     }
-];
+].map((testCase) => ({
+    include: [],
+    exclude: [],
+    ...testCase
+}));

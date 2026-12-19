@@ -38,7 +38,9 @@ export const retrieveMemories = async ({
                 updatedAt: memory.updatedAt
             };
         })
-        .filter((memory) => memory.score > 0)
+        .filter((memory) =>
+            memory.score > 0 && memory.evidence.queryCoverageMet
+        )
         .sort((a, b) => {
             if (b.score !== a.score) {
                 return b.score - a.score;

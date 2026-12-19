@@ -5,7 +5,7 @@ dotenv.config();
 
 import Memory from "../src/models/Memory.js";
 import SourceMessage from "../src/models/SourceMessage.js";
-import { createMemory, correctMemory, markMemoryUncertain } from "../src/services/memory.service.js";
+import { createMemory, correctMemory, markMemoryUncertain, deleteMemory } from "../src/services/memory.service.js";
 import { retrieveMemories } from "../src/services/retrieval.service.js";
 
 import {
@@ -65,16 +65,20 @@ const createCorrectionChain = async (chain, index) => {
 };
 
 
-const getResultTexts = (results) =>
-    results.map((result) => result.value);
-
 const runQuery = async (testCase, index) => {
     const response = await retrieveMemories({
         query: testCase.query,
         limit: 5
     });
 
+    const repeatedResponse = await retrieveMemories({
+        query: testCase.query,
+        limit: 5
+    });
+
     const values = response.results.map((result) => result.value);
+    const resultIds = response.results.map((result) => String(result.memoryId));
+    const repeatedResultIds = repeatedResponse.results.map((result) => String(result.memoryId));
 
     const normalizedValues = values.map((value) =>
         value.toLowerCase()
@@ -90,7 +94,10 @@ const runQuery = async (testCase, index) => {
             normalizedValues.includes(excluded.toLowerCase())
     );
 
+    const deterministic = resultIds.join(",") === repeatedResultIds.join(",");
+
     const passed =
+        deterministic &&
         missingExpected.length === 0 &&
         unexpectedResults.length === 0;
 
@@ -112,11 +119,21 @@ const runQuery = async (testCase, index) => {
         );
     }
 
+    if (!deterministic) {
+        console.log("  Result order changed between identical queries.");
+    }
+
     return passed;
 };
 
 const runBenchmark = async () => {
-    console.log("\nCaygnus Trustworthy Long-Term Memory Benchmark\n");
+    console.log("\nCognora Trustworthy Long-Term Memory Benchmark\n");
+
+    if (retrievalQueries.some((testCase) =>
+        !Array.isArray(testCase.include) || !Array.isArray(testCase.exclude)
+    )) {
+        throw new Error("Each benchmark query must define include and exclude arrays.");
+    }
 
     await mongoose.connect(MONGODB_URI);
 
@@ -126,7 +143,14 @@ const runBenchmark = async () => {
     console.log("Loading deterministic fixture dataset...");
 
     for (let index = 0; index < benchmarkMemories.length; index += 1) {
-        await insertMemory(benchmarkMemories[index], index);
+        const memory = await insertMemory(benchmarkMemories[index], index);
+
+        if (memory.value === "Libraries") {
+            await deleteMemory({
+                memoryId: memory._id,
+                reason: "Deleted benchmark fixture"
+            });
+        }
     }
 
     console.log(
@@ -161,17 +185,30 @@ const runBenchmark = async () => {
             subject: memory.subject,
             predicate: memory.predicate,
             value: "Not confirmed",
-            normalizedText: `Customer's ${memory.predicate} is not confirmed`,
+            normalizedText: `User's ${memory.predicate} is not confirmed`,
             topic: memory.topic,
             keywords: memory.keywords,
             sourceMessageId: baseSource._id
         });
 
-        await markMemoryUncertain({
+        const result = await markMemoryUncertain({
             memoryId: baseMemory._id,
             sourceMessageId: sourceMessage._id,
-            uncertaintyReason: memory.uncertaintyReason
+            subject: memory.subject,
+            predicate: memory.predicate,
+            value: memory.value,
+            normalizedText: memory.normalizedText,
+            topic: memory.topic,
+            keywords: memory.keywords,
+            reason: memory.uncertaintyReason
         });
+
+        if (
+            result.uncertainMemory.uncertaintyReason !== memory.uncertaintyReason ||
+            result.uncertainMemory.value !== memory.value
+        ) {
+            throw new Error(`Uncertainty reason was not saved for ${memory.predicate}.`);
+        }
     }
 
     console.log(

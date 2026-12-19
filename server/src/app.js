@@ -12,7 +12,7 @@ app.use(express.json());
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
-        message: "Caygnus Memory API is running"
+        message: "Cognora Memory API is running"
     });
 });
 

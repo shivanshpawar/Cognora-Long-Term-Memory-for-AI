@@ -16,6 +16,7 @@ const STOP_WORDS = new Set([
     "mine",
     "you",
     "your",
+    "user",
     "where",
     "what",
     "when",

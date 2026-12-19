@@ -16,11 +16,29 @@ export const scoreMemory = (memory, query) => {
     );
 
     const normalizedTopic = memory.topic.toLowerCase();
-    const normalizedPredicate = memory.predicate.toLowerCase();
+    const predicateTokens = tokenize(memory.predicate.replace(/_/g, " "));
 
     const matchedTopic = queryTokens.includes(normalizedTopic);
 
-    const matchedPredicate = queryTokens.includes(normalizedPredicate);
+    const matchedPredicate = predicateTokens.some((token) =>
+        queryTokens.includes(token)
+    );
+
+    const matchedQueryTokens = new Set(matchedKeywords);
+
+    if (matchedTopic) {
+        matchedQueryTokens.add(normalizedTopic);
+    }
+
+    for (const token of predicateTokens) {
+        if (queryTokens.includes(token)) {
+            matchedQueryTokens.add(token);
+        }
+    }
+
+    const requiredQueryMatches = Math.min(2, queryTokens.length);
+    const queryCoverageMet =
+        matchedQueryTokens.size >= requiredQueryMatches;
 
     const score =
         matchedKeywords.length * KEYWORD_WEIGHT +
@@ -33,6 +51,9 @@ export const scoreMemory = (memory, query) => {
             matchedKeywords,
             matchedTopic,
             matchedPredicate,
+            matchedQueryTokens: [...matchedQueryTokens],
+            requiredQueryMatches,
+            queryCoverageMet,
             lifecycleAllowed: memory.lifecycle === "active"
         }
     };
